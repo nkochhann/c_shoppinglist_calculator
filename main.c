@@ -47,10 +47,28 @@ void storage_push(Item **storage, Item *item)
     (*storage)[header->count++] = *item;
 }
 
+void storage_remove(Item **storage, int index)
+{
+    Header *header = (Header*)*storage - 1;
+    if(index >= header->count) return;
+
+    for(int i = index; i < (header->count - 1); i++){
+        (*storage)[i] = (*storage)[i + 1];
+    }
+
+    header->count--;
+}
+
 size_t storage_len(Item *storage)
 {
     Header *header = (Header*)storage - 1;
     return header->count;    
+}
+
+void storage_free(Item **storage)
+{
+    Header *header = (Header*)*storage - 1;
+    free(header);
 }
 
 void addItem()
@@ -110,6 +128,19 @@ int main()
         Item item = items[i];
         printf("%d. Name: %s - Price: %d\n", i, item.name, item.price);
     }
+
+    printf("\n");
+
+    storage_remove(&items, 1);
+
+    for(int i = 0; i < storage_len(items); i++){
+        Header *header = (Header*)items - 1;
+        printf("Capacity: %d -- Count: %d\n", header->capacity, header->count);
+        Item item = items[i];
+        printf("%d. Name: %s - Price: %d\n", i, item.name, item.price);
+    }
+
+    storage_free(&items);
 
     // while(1){
     //     printf("Press A to ADD, L to LIST or R to REMOVE items: ");
