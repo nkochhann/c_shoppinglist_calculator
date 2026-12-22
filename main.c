@@ -9,34 +9,92 @@ typedef struct {
     int price;
 } Item;
 
-Item *create_item(char name[], const int price)
+// Function to clean stdin buffer
+void clean_stdin(){
+    int c;
+    while((c = getchar()) != '\n' && c != EOF);
+}
+
+Item* create_item(char *name, const int price)
 {
     Item *item = malloc(sizeof(Item));
-    strcpy(item->name, name);
+    snprintf(item->name, sizeof(item->name), "%s", name);
     item->price = price;
 
     return item;
 }
 
-void freeItemMem(Item *item)
-{
-    free(item);
-}
-
-void addItem()
+void add_item(Item **storage)
 {
     char name[50];
     int price;
+    clean_stdin();
 
-    printf("Digit the data of the item which you want to store.\n");
+    while(1){
+        printf("Digit the data of the item which you want to store.\n");
 
-    printf("Name: ");
-    scanf("%s", &name);
+        printf("Name: ");
+        if(fgets(name, sizeof(name), stdin) != NULL){
+            name[strcspn(name, "\n")] = '\0';
+            printf("Readed: %s", name);
+        };
 
-    printf("Price (in cents): ");
-    scanf("%d", &price);
+        if(strcmp(name, "") == 0){
+            printf("Name is required! Please type something.\n");
+            continue;
+        }
 
-    // TODO: Add Item on a storage structure
+        printf("\n");
+
+        printf("Price (in cents): ");
+        scanf("%d", &price);
+        clean_stdin();
+
+        Item *item = create_item(name, price);
+        arrlist_push(*storage, *item);
+
+        free(item);
+        break;
+    }
+}
+
+void remove_item(Item **storage)
+{
+    int index;
+
+    printf("Type the index of the item you want to remove: ");
+    scanf("%d", &index);
+
+    if(index >= arrlist_len(*storage)){
+        printf("Item not found.\n");
+        return;
+    }
+
+    arrlist_remove(*storage, index);
+}
+
+int calculate_total_cents(Item *storage)
+{
+    int sum = 0;
+    size_t len = arrlist_len(storage);
+
+    for(int i = 0; i < len; i++){
+        sum += storage[i].price;
+    }
+    return sum;
+}
+
+void list_items(Item **storage)
+{
+    if(storage == NULL) return;
+    
+    size_t len = arrlist_len(*storage);
+    for(int i = 0; i < len; i++){
+        Item item = (*storage)[i];
+        printf("%d. %s - %d cents\n", i, item.name, item.price);
+    }
+
+    printf("The total price of your shopping list is %d cents\n", calculate_total_cents(*storage));
 }
 
 int main()
@@ -44,80 +102,45 @@ int main()
     char TITLE[] = "WISHLIST PRICE CALCULATOR";
     char option;
 
+    bool running = true;
+
+    Item *storage = NULL;
+
     printf("%s\n\n", TITLE);
     printf("This is your wishlist stuff calculator!\n");
 
-    Item *items = NULL;
+    while(running){
+        printf("Press A to ADD items, L to LIST items, R to REMOVE items, C to CALCULATE total price or Q to QUIT program: ");
+        scanf(" %c", &option);
 
-    Item *i1 = create_item("Jesse", 60);
-    Item *i2 = create_item("Wagner", 120);
-
-    arrlist_push(items, *i1);
-    arrlist_push(items, *i2);
-
-    freeItemMem(i1);
-    freeItemMem(i2);
-
-    for(int i = 0; i < arrlist_len(items); i++){
-        Header *header = (Header*)items - 1;
-        printf("Capacity: %d -- Count: %d\n", header->capacity, header->count);
-        Item item = items[i];
-        printf("%d. Name: %s - Price: %d\n", i, item.name, item.price);
-    }
-
-    printf("\n");
-
-    Item *i3 = create_item("Kakarot", 800);
-    Item *i4 = create_item("Veronica", 25);
-
-    arrlist_push(items, *i3);
-    arrlist_push(items, *i4);
-    freeItemMem(i3);
-    freeItemMem(i4);
-
-    for(int i = 0; i < arrlist_len(items); i++){
-        Header *header = (Header*)items - 1;
-        printf("Capacity: %d -- Count: %d\n", header->capacity, header->count);
-        Item item = items[i];
-        printf("%d. Name: %s - Price: %d\n", i, item.name, item.price);
-    }
-
-    printf("\n");
-
-    arrlist_remove(items, 1);
-
-    for(int i = 0; i < arrlist_len(items); i++){
-        Header *header = (Header*)items - 1;
-        printf("Capacity: %d -- Count: %d\n", header->capacity, header->count);
-        Item item = items[i];
-        printf("%d. Name: %s - Price: %d\n", i, item.name, item.price);
-    }
-
-    arrlist_free(items);
-
-    // while(1){
-    //     printf("Press A to ADD, L to LIST or R to REMOVE items: ");
-    //     scanf(" %c", &option);
-
-    //     switch (toupper(option))
-    //     {
-    //     case "A":
-    //         /* code */
-    //         break;
+        switch (toupper(option))
+        {
+        case 'A':
+            add_item(&storage);
+            break;
         
-    //     case "R":
-    //         /* code */
-    //         break;
+        case 'R':
+            remove_item(&storage);
+            break;
 
-    //     case "L":
-    //         /* code */
-    //         break;
+        case 'L':
+            list_items(&storage);
+            break;
+
+        case 'C':
+            printf("The total price of your shopping list is %d cents\n", calculate_total_cents(storage));
+            break;
+
+        case 'Q':
+            printf("Quitting...\n");
+            running = false;
+            break;
         
-    //     default:
-    //         printf("No valid option, please, try again");
-    //         continue;
-    //     }
+        default:
+            printf("No valid option, please, try again");
+            continue;
+        }
+    }
 
-    //     return 0;
-    // }
+    return 0;
 }

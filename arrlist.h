@@ -39,14 +39,14 @@ typedef struct
         {                                                           \
             Header *header = (Header *)(arr) - 1;                   \
                                                                     \
-            if ((index) >= header->count)                           \
+            if ((index) < header->count)                           \
             {                                                       \
                 for (int i = (index); i < (header->count - 1); i++) \
                 {                                                   \
                     (arr)[i] = (arr)[i + 1];                        \
                 }                                                   \
                                                                     \
-                header->count--;                                    \
+                if(header->count > 0) header->count--;                                    \
             }                                                       \
         }                                                           \
     } while (0)
